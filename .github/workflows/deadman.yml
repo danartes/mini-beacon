@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: '*/30 * * * *'   # every 30 min (GitHub may run it late when busy)
   workflow_dispatch:
+    inputs:
+      stale_min:
+        description: 'Alarm threshold in minutes (use 0 to test the alarm)'
+        default: '90'
 
 jobs:
   check:
@@ -14,7 +18,7 @@ jobs:
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
-          STALE_MIN: '90'
+          STALE_MIN: ${{ inputs.stale_min || '90' }}
         run: |
           [ -f last-alive.txt ] || { echo "no beacon yet"; exit 0; }
           beacon=$(head -1 last-alive.txt | tr -d '[:space:]')
