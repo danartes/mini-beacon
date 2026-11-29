@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       stale_min:
-        description: 'Alarm threshold in minutes (use 0 to test the alarm)'
+        description: 'Alarm threshold in minutes (use -1 to test the alarm)'
         default: '90'
 
 jobs:
