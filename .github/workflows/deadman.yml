@@ -1,0 +1,27 @@
+name: Dead man's switch
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'   # every 30 min (GitHub may run it late when busy)
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the mini's last check-in
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          STALE_MIN: '90'
+        run: |
+          [ -f last-alive.txt ] || { echo "no beacon yet"; exit 0; }
+          beacon=$(head -1 last-alive.txt | tr -d '[:space:]')
+          age_min=$(( ( $(date -u +%s) - $(date -u -d "$beacon" +%s) ) / 60 ))
+          echo "last beacon $beacon, ${age_min} min ago"
+          if [ "$age_min" -gt "$STALE_MIN" ]; then
+            curl -s -m 15 "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+              --data-urlencode "chat_id=${TG_CHAT}" \
+              --data-urlencode "text=🔴 Dead man's switch: the Mac mini hasn't checked in for ${age_min} min. It may be off, offline or stuck. Its own alarms are silent too."
+          fi
